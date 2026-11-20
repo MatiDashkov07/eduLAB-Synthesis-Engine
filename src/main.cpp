@@ -7,6 +7,7 @@
 #include "RotaryEncoder.h"
 #include "Button.h"
 #include "DisplayManager.h"
+#include "Canvas.h"
 #include "../include/Utils.h"
 
 
@@ -37,6 +38,7 @@ StateMachine stateMachine;
 RotaryEncoder encoder(PIN_CLK, PIN_DT);
 Button button(PIN_SW);
 DisplayManager displayManager;
+Canvas canvas(480, 320); // 480x320 pixel canvas 
 
 
 // ==========================================
@@ -67,6 +69,12 @@ void setup() {
     encoder.begin();
     button.begin();
 
+    if (!canvas.begin()) {
+        while (Serial) {
+            Serial.println("Failed to initialize canvas");
+            delay(1000);
+        }
+    }
 }
 
 
