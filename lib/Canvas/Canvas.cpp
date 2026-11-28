@@ -5,6 +5,8 @@ Canvas::Canvas(int width, int height)
     : _width(width), _height(height) {
     _tileCols = (_width + TILE_SIZE - 1) / TILE_SIZE;
     _tileRows = (_height + TILE_SIZE - 1) / TILE_SIZE;
+    _pixelsSize = (_width * _height + 3) / 4; // 2 bits per pixel, 4 pixels per byte
+    _dirtySize = _tileCols * _tileRows;
 }
 
 

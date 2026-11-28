@@ -8,6 +8,7 @@
 #include "Button.h"
 #include "DisplayManager.h"
 #include "Canvas.h"
+#include "ILI9488Driver.h"
 #include "../include/Utils.h"
 
 
@@ -37,7 +38,9 @@ Potentiometer potAmp(POT_PIN_AMP);
 StateMachine stateMachine;
 RotaryEncoder encoder(PIN_CLK, PIN_DT);
 Button button(PIN_SW);
-DisplayManager displayManager;
+// DisplayManager displayManager; // TEMP: out of the Canvas -> Driver test
+ILI9488_t3 tft(&SPI, 10, 9, 8); // TEMP: same pins as DisplayManager (CS=10, DC=9, RST=8)
+ILI9488Driver driver(tft);
 Canvas canvas(480, 320); // 480x320 pixel canvas 
 
 
@@ -63,18 +66,39 @@ void setup() {
 
     analogReadResolution(12);
 
-    displayManager.begin(); // TFT + splash screen
+    // displayManager.begin(); // TEMP: driver owns the panel for this test
+    driver.begin();
     potPitch.begin();
     potAmp.begin();
     encoder.begin();
     button.begin();
 
     if (!canvas.begin()) {
-        while (Serial) {
-            Serial.println("Failed to initialize canvas");
+        while (true) {
+            if (Serial) {
+                Serial.println("Failed to initialize canvas");
+            }
             delay(1000);
         }
     }
+
+    // ---- TEMP: Canvas -> Driver flush timing test ----
+    canvas.fillRect(40, 40, 120, 80, 1);   // Gray
+    canvas.fillRect(180, 120, 120, 80, 2); // Red
+    canvas.fillRect(320, 200, 120, 80, 3); // White
+
+    uint32_t t = micros();
+    driver.flush(canvas);
+    Serial.printf("A (all 600 tiles dirty): %lu us\n", micros() - t);
+
+    t = micros();
+    driver.flush(canvas);
+    Serial.printf("B (nothing dirty):       %lu us\n", micros() - t);
+
+    canvas.setPixel(10, 10, 3); // Background is 0, so this changes one tile
+    t = micros();
+    driver.flush(canvas);
+    Serial.printf("C (one tile dirty):      %lu us\n", micros() - t);
 }
 
 
@@ -127,7 +151,7 @@ void loop() {
     float currentFrequency = mapLogarithmicAsymmetric(potPitch.getValue(), 20.0f, maxFreq);
     
     // 6. UPDATE DISPLAY
-    displayManager.update(stateMachine, (int)currentFrequency);
+    // displayManager.update(stateMachine, (int)currentFrequency); // TEMP: out of the test
 
     delay(10); // Small delay to prevent overwhelming the CPU with state updates
 }

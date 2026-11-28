@@ -9,12 +9,13 @@ private:
     int _height;
     uint8_t* _pixels = nullptr;
     uint8_t* _dirty = nullptr;
-    static const int TILE_SIZE = 16; // Size of each tile in pixels
     int _tileCols;
     int _tileRows;
-    int _pixelsSize = (_width * _height + 3) / 4; // Each pixel is 2 bits, so we need width*height/4 bytes
-    int _dirtySize = _tileCols * _tileRows;
+    int _pixelsSize; // Set in the constructor body: depends on _width/_height
+    int _dirtySize;  // Set in the constructor body: depends on _tileCols/_tileRows
 public:
+     static const int TILE_SIZE = 16; // Size of each tile in pixels
+
     Canvas(int width, int height);
     ~Canvas() {
         delete[] _pixels;

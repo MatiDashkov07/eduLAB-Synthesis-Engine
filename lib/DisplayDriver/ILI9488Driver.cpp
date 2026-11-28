@@ -1,0 +1,39 @@
+#include "ILI9488Driver.h"
+
+ILI9488Driver::ILI9488Driver(ILI9488_t3& display) : _display(display) {}
+
+void ILI9488Driver::begin() {
+    _display.begin(30000000);
+    _display.setRotation(1); // Landscape; begin() resets rotation to portrait
+
+    // begin() reconfigures the SPI pads, so the breadboard drive-strength fix must follow it.
+    // (Duplicated from DisplayManager::begin() while both exist: only one of them may run.)
+    IOMUXC_SW_PAD_CTL_PAD_GPIO_B0_03 = (IOMUXC_SW_PAD_CTL_PAD_GPIO_B0_03 & ~IOMUXC_PAD_DSE(7)) | IOMUXC_PAD_DSE(1); // SCK
+    IOMUXC_SW_PAD_CTL_PAD_GPIO_B0_02 = (IOMUXC_SW_PAD_CTL_PAD_GPIO_B0_02 & ~IOMUXC_PAD_DSE(7)) | IOMUXC_PAD_DSE(1); // MOSI
+
+    // With the frame buffer on, writeRect only copies into RAM and nothing reaches the panel.
+    _display.useFrameBuffer(false);
+}
+
+void ILI9488Driver::flush(Canvas& canvas) {
+    for (int tileY = 0; tileY < canvas.getTileRows(); ++tileY) {
+        for (int tileX = 0; tileX < canvas.getTileCols(); ++tileX) {
+            if (!canvas.isTileDirty(tileX, tileY)) continue;
+
+            int x0 = tileX * Canvas::TILE_SIZE;
+            int y0 = tileY * Canvas::TILE_SIZE;
+            int w = min(Canvas::TILE_SIZE, canvas.getWidth() - x0);
+            int h = min(Canvas::TILE_SIZE, canvas.getHeight() - y0);
+
+            // Gather + palette lookup. Stride is w, not TILE_SIZE, so edge tiles stay in bounds.
+            for (int dy = 0; dy < h; ++dy) {
+                for (int dx = 0; dx < w; ++dx) {
+                    _tileBuf[dy * w + dx] = _palette[canvas.getPixel(x0 + dx, y0 + dy)];
+                }
+            }
+
+            _display.writeRect(x0, y0, w, h, _tileBuf); // Blocks until the SPI transfer completes
+            canvas.clearTile(tileX, tileY);
+        }
+    }
+}
