@@ -2,10 +2,10 @@
 #include <new>
 
 Canvas::Canvas(int width, int height)
-    : _width(width), _height(height) {
-    _tileCols = (_width + TILE_SIZE - 1) / TILE_SIZE;
-    _tileRows = (_height + TILE_SIZE - 1) / TILE_SIZE;
-    _pixelsSize = (_width * _height + 3) / 4; // 2 bits per pixel, 4 pixels per byte
+    :Adafruit_GFX(width, height) {
+    _tileCols = (WIDTH + TILE_SIZE - 1) / TILE_SIZE;
+    _tileRows = (HEIGHT + TILE_SIZE - 1) / TILE_SIZE;
+    _pixelsSize = (WIDTH * HEIGHT + 3) / 4; // 2 bits per pixel, 4 pixels per byte
     _dirtySize = _tileCols * _tileRows;
 }
 
@@ -24,23 +24,23 @@ bool Canvas::begin() {
 
     memset(_pixels, 0, _pixelsSize); // Initialize all pixels to 0
     memset(_dirty, 1, _dirtySize); // Initialize all dirty flags to 1
-    return _pixels != nullptr && _dirty != nullptr;
+    return true;
 }
 
 uint8_t Canvas::getPixel(int x, int y) const {
-    if (x < 0 || x >= _width || y < 0 || y >= _height) {
+    if (x < 0 || x >= WIDTH || y < 0 || y >= HEIGHT) {
         return 0; // Out of bounds
     }
     
-    int i = (y * _width + x);
+    int i = (y * WIDTH + x);
 
     int byteIndex = i / 4;
     int bitOffset = (i % 4) * 2;
     return (_pixels[byteIndex] >> bitOffset) & 0x03; // Extract the 2 bits for the pixel
 }
 
-void Canvas::setPixel(int x, int y, uint8_t color) {
-    if (x < 0 || x >= _width || y < 0 || y >= _height) {
+void Canvas::setPixel(int x, int y, uint16_t color) {
+    if (x < 0 || x >= WIDTH || y < 0 || y >= HEIGHT) {
         return; // Out of bounds
     }
 
@@ -48,7 +48,7 @@ void Canvas::setPixel(int x, int y, uint8_t color) {
         return; // Invalid color
     }
 
-    int i = (y * _width + x);
+    int i = (y * WIDTH + x);
 
     int byteIndex = i / 4;
     int bitOffset = (i % 4) * 2;
@@ -63,20 +63,11 @@ void Canvas::setPixel(int x, int y, uint8_t color) {
 }
 
 
-void Canvas::fillRect(int x, int y, int w, int h, uint8_t color) {
+void Canvas::fillRect(int16_t x, int16_t y, int16_t w, int16_t h, uint16_t color) {
     for (int j = y; j < y + h; ++j) {
-        if (j < 0 || j >= _height) continue; // Skip out of bounds rows
+        if (j < 0 || j >= HEIGHT) continue; // Skip out of bounds rows
         for (int i = x; i < x + w; ++i) {
-            if (i < 0 || i >= _width) continue; // Skip out of bounds columns
-            setPixel(i, j, color);
-        }
-    }
-}
-
-
-void Canvas::clear(uint8_t color) {
-    for (int j = 0; j < _height; ++j) {
-        for (int i = 0; i < _width; ++i) {
+            if (i < 0 || i >= WIDTH) continue; // Skip out of bounds columns
             setPixel(i, j, color);
         }
     }
