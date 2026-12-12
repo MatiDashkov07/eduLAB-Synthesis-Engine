@@ -1,10 +1,21 @@
 #include "ILI9488Driver.h"
+#include <stdexcept>
 
-ILI9488Driver::ILI9488Driver(ILI9488_t3& display) : _display(display) {}
+ILI9488Driver::ILI9488Driver(SPIClass& spi, uint8_t csPin, uint8_t dcPin, uint8_t rstPin) {
+    // The ILI9488_t3 constructor takes the SPI object and pin numbers, and returns a reference to the display object.
+    _display = new ILI9488_t3(&spi, csPin, dcPin, rstPin);
+}
 
 void ILI9488Driver::begin() {
-    _display.begin(30000000);
-    _display.setRotation(1); // Landscape; begin() resets rotation to portrait
+    _display->begin(30000000);
+
+    uint8_t diag = _display->readcommand8(ILI9488_RDSELFDIAG);
+
+    if (diag == 0x00 || diag == 0xFF) {
+        throw std::runtime_error("ILI9488 failed to respond on SPI.");
+    }
+
+    _display->setRotation(1); // Landscape; begin() resets rotation to portrait
 
     // begin() reconfigures the SPI pads, so the breadboard drive-strength fix must follow it.
     // (Duplicated from DisplayManager::begin() while both exist: only one of them may run.)
@@ -12,7 +23,7 @@ void ILI9488Driver::begin() {
     IOMUXC_SW_PAD_CTL_PAD_GPIO_B0_02 = (IOMUXC_SW_PAD_CTL_PAD_GPIO_B0_02 & ~IOMUXC_PAD_DSE(7)) | IOMUXC_PAD_DSE(1); // MOSI
 
     // With the frame buffer on, writeRect only copies into RAM and nothing reaches the panel.
-    _display.useFrameBuffer(false);
+    _display->useFrameBuffer(false);
 }
 
 void ILI9488Driver::flush(Canvas& canvas) {
@@ -32,7 +43,7 @@ void ILI9488Driver::flush(Canvas& canvas) {
                 }
             }
 
-            _display.writeRect(x0, y0, w, h, _tileBuf); // Blocks until the SPI transfer completes
+            _display->writeRect(x0, y0, w, h, _tileBuf); // Blocks until the SPI transfer completes
             canvas.clearTile(tileX, tileY);
         }
     }

@@ -2,44 +2,39 @@
 #define DISPLAYMANAGER_H
 
 #include <Arduino.h>
-#include "ILI9488_t3.h" // For Teensy display
+#include <string>
+#include <unordered_map>
+#include <array>
+#include "ILI9488Driver.h"
+#include "Canvas.h"
+#include "StateMachine.h"
+#include "Menu.h"
 
 class StateMachine;
 class Menu;
+#include "Pins.h"
 
 class DisplayManager {
 private:
-    static const int SCREEN_WIDTH = 480;
-    static const int SCREEN_HEIGHT = 320;
-    static const int TFT_RST = 8;
-    static const int TFT_DC = 9;
-    static const int TFT_CS = 10;
-    ILI9488_t3 display;
+    ILI9488Driver driver;
+    Canvas canvas;
+    StateMachine::State _lastState; 
+    struct NumberWidget {
+        int x, y;          // where it draws
+        int lastValue;     // what is on the glass now
+        bool onScreen;     // false after a repaint → must draw
+    };
 
-    // Scale the 128x32 OLED layout up onto the TFT, centered
-    static const int S = 3;
-    static const int OLED_W = 128;
-    static const int OLED_H = 32;
-    static const int OX = (SCREEN_WIDTH - OLED_W * S) / 2;   // 48
-    static const int OY = (SCREEN_HEIGHT - OLED_H * S) / 2;  // 112
-    int sx(int x) const { return OX + x * S; }
-    int sy(int y) const { return OY + y * S; }
-    unsigned long lastUpdateTime;
-    static const unsigned long UPDATE_INTERVAL = 50;
-
+    NumberWidget _freqWidget;   // typo = compile error, no lookup cost
+    NumberWidget _ampWidget;    // typo = compile error, no lookup cost
+    bool _needsRepaint;
 public:
     DisplayManager();
-    void begin();
-    void update(const StateMachine& stateMachine, int frequency);
-    
-private:
+    bool begin();
+    void update(const StateMachine& stateMachine);
     void renderMuted();
     void renderMenu(const Menu& menu);
-    
-    void renderPlaying(int selectedMode, int frequency);
-    
-    void drawCenteredText(const String& text, int y, int size);
-    void drawWaveIcon(int mode, int x, int y);
+    void renderPlaying(int selectedMode, int frequency, int amplitude);
 };
 
 #endif
