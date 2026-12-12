@@ -9,11 +9,8 @@ ILI9488Driver::ILI9488Driver(SPIClass& spi, uint8_t csPin, uint8_t dcPin, uint8_
 bool ILI9488Driver::begin() {
     _display.begin(30000000);
 
-    uint8_t diag = _display.readcommand8(ILI9488_RDSELFDIAG);
-
-    if (diag == 0x00 || diag == 0xFF || diag == 0x80 || diag == 0x40 || diag == 0x01 || diag == 0xC1) {
-        return false; // Display not responding correctly
-    }
+    // TODO: no init-failure detection yet. readcommand8(RDSELFDIAG) returned 0x00
+    // with MISO wired (pin 12). Suspects: the read method (0xD9 trick?) and the read SPI clock.
 
     _display.setRotation(1); // Landscape; begin() resets rotation to portrait
 

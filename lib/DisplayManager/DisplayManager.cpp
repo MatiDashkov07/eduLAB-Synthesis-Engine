@@ -19,7 +19,7 @@ DisplayManager::DisplayManager() : driver(SPI, ILI9488_TFT_CS_PIN, ILI9488_TFT_D
 }
 
 bool DisplayManager::begin() {
-    return driver.begin() && canvas.begin();
+    return canvas.begin() && driver.begin();
 }
 
 void DisplayManager::update(const StateMachine& stateMachine) {
