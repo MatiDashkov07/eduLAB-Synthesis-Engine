@@ -12,7 +12,7 @@
 
 class StateMachine;
 class Menu;
-#include "Pins.h"
+
 
 class DisplayManager {
 private:

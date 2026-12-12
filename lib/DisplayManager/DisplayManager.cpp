@@ -1,7 +1,7 @@
 #include "DisplayManager.h"
 #include "StateMachine.h"
 #include "Menu.h"
-#include "Pins.h"
+#include "../../include/Pins.h"
 //constructor
 DisplayManager::DisplayManager() : driver(SPI, ILI9488_TFT_CS_PIN, ILI9488_TFT_DC_PIN, ILI9488_TFT_RST_PIN), canvas(480, 320) {
     // Initialize widgets map with widget names and their corresponding IDs
@@ -19,8 +19,7 @@ DisplayManager::DisplayManager() : driver(SPI, ILI9488_TFT_CS_PIN, ILI9488_TFT_D
 }
 
 bool DisplayManager::begin() {
-    driver.begin();
-    return canvas.begin();
+    return driver.begin() && canvas.begin();
 }
 
 void DisplayManager::update(const StateMachine& stateMachine) {
@@ -42,4 +41,16 @@ void DisplayManager::update(const StateMachine& stateMachine) {
         _lastState = currentState;
     }
     driver.flush(canvas);
+}
+
+void DisplayManager::renderMuted() {
+    Serial.println("Rendering Mute Screen");
+}
+
+void DisplayManager::renderMenu(const Menu& menu) {
+    Serial.println("Rendering Menu Screen");
+}
+
+void DisplayManager::renderPlaying(int selectedMode, int frequency, int amplitude) {
+    Serial.printf("Rendering Playing Screen: Mode=%d, Frequency=%d, Amplitude=%d\n", selectedMode, frequency, amplitude);
 }

@@ -10,22 +10,7 @@
 #include "DisplayManager.h"
 #include "ILI9488Driver.h"
 #include "../include/Utils.h"
-
-
-// ==========================================
-// HARDWARE CONFIGURATION
-// ==========================================
-
-
-const int I2S_BCK_PIN = 21;
-const int I2S_LRCK_PIN = 20;
-const int I2S_DIN_PIN = 7;
-const int POT_PIN_PITCH = 14;
-const int POT_PIN_AMP  = 15;
-const int PIN_SW = 35;
-const int PIN_CLK = 37;
-const int PIN_DT = 36;
-
+#include "../include/Pins.h"
 
 // ==========================================
 // OBJECT INSTANCES
@@ -38,9 +23,7 @@ Potentiometer potAmp(POT_PIN_AMP);
 StateMachine stateMachine;
 RotaryEncoder encoder(PIN_CLK, PIN_DT);
 Button button(PIN_SW);
-// DisplayManager displayManager; // TEMP: out of the Canvas -> Driver test
-ILI9488_t3 tft(&SPI, 10, 9, 8); // TEMP: same pins as DisplayManager (CS=10, DC=9, RST=8)
-ILI9488Driver driver(tft);
+DisplayManager displayManager;
 Canvas canvas(480, 320); // 480x320 pixel canvas
 
 static void runGfxTest(); // TEMP: defined below loop()
@@ -68,8 +51,7 @@ void setup() {
 
     analogReadResolution(12);
 
-    // displayManager.begin(); // TEMP: driver owns the panel for this test
-    driver.begin();
+    displayManager.begin(); // TEMP: driver owns the panel for this test
     potPitch.begin();
     potAmp.begin();
     encoder.begin();
@@ -108,7 +90,7 @@ static void runGfxTest() {
     const int TX = 32, TY = 160; // Tile-aligned text origin: one tile row tall at size 2
 
     // begin() marks every tile dirty; flush that first so A only sees what GFX drew.
-    driver.flush(canvas);
+    displayManager.update(stateMachine);
     check("startup flush leaves no dirty tiles", countDirtyTiles() == 0);
 
     // ---- A: GFX drawing ----
@@ -120,7 +102,7 @@ static void runGfxTest() {
 
     int dirtyA = countDirtyTiles();
     uint32_t t = micros();
-    driver.flush(canvas);
+    displayManager.update(stateMachine);
     uint32_t usA = micros() - t;
     Serial.printf("A (line + text):   %2d dirty tiles, %6lu us\n", dirtyA, usA);
     check("drawLine endpoints are set",    canvas.getPixel(8, 8) == 2 && canvas.getPixel(120, 70) == 2);
@@ -131,7 +113,7 @@ static void runGfxTest() {
     // ---- B: nothing changed ----
     int dirtyB = countDirtyTiles();
     t = micros();
-    driver.flush(canvas);
+    displayManager.update(stateMachine);
     uint32_t usB = micros() - t;
     Serial.printf("B (no change):     %2d dirty tiles, %6lu us\n", dirtyB, usB);
     check("no tiles dirty", dirtyB == 0);
@@ -145,7 +127,7 @@ static void runGfxTest() {
 
     int dirtyC = countDirtyTiles();
     t = micros();
-    driver.flush(canvas);
+    displayManager.update(stateMachine);
     uint32_t usC = micros() - t;
     Serial.printf("C (B -> X):        %2d dirty tiles, %6lu us\n", dirtyC, usC);
     // The last glyph spans x = 92..103, which falls in tiles 5 and 6 of row 10.
@@ -202,6 +184,7 @@ void loop() {
     int maxFreq = 20000;
     float currentFrequency = mapLogarithmicAsymmetric(potPitch.getValue(), 20.0f, maxFreq);
     
+    Serial.printf("Potentiometer value: %d, Mapped Frequency: %.2f Hz\n", potPitch.getValue(), currentFrequency);
     // 6. UPDATE DISPLAY
     // displayManager.update(stateMachine, (int)currentFrequency); // TEMP: out of the test
 

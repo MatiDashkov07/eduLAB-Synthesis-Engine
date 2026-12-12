@@ -8,11 +8,11 @@ class ILI9488Driver : public DisplayDriver {
 public:
     explicit ILI9488Driver(SPIClass& spi, uint8_t csPin, uint8_t dcPin, uint8_t rstPin);
 
-    void begin() override;
+    bool begin() override;
     void flush(Canvas& canvas) override;
 
 private:
-    ILI9488_t3* _display;
+    ILI9488_t3 _display;
 
     uint16_t _palette[4] = {
         0x1105, // 0 Mirage          #16232A

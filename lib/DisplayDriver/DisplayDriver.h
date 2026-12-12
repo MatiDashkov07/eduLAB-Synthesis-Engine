@@ -3,7 +3,7 @@
 #include "Canvas.h"
 class DisplayDriver {
 public:
-    virtual void begin() = 0;
+    virtual bool begin() = 0;
     virtual void flush(Canvas& canvas) = 0; // Non-const: clears the canvas's dirty flags
     virtual ~DisplayDriver() = default;
 };
